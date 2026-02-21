@@ -6,33 +6,48 @@
 #include <random>
 #include <conio.h>
 
+//#define TURBO_MODE
+#ifdef TURBO_MODE
+const int MAX_IDLE_TIME_SECONDS = 300;
+const int PRINTER_SLEEPTIME_MOD = 500;
+const int PRINTER_WAIT_TIME_MILLISECONDS = 5000;
+#else
+const int MAX_IDLE_TIME_SECONDS = 600;
+const int PRINTER_SLEEPTIME_MOD = 1000;
+const int PRINTER_WAIT_TIME_MILLISECONDS = 10000;
+#endif
+
+using namespace std;
+
 DWORD WINAPI Printer() {
-	std::cout << "Печать..." << std::endl;
+	cout << "Печать..." << endl;
 
-	std::random_device rd;   // non-deterministic generator
-	std::mt19937 gen(rd());
-	std::uniform_int_distribution<> dist(5, 15);
+	random_device rd;
+	mt19937 gen(rd());
+	uniform_int_distribution<> dist(5, 15);
 
-	int sleeptime = dist(gen) * 1000;
+	int sleeptime = dist(gen) * PRINTER_SLEEPTIME_MOD;
+
 	Sleep(sleeptime);
 	return 0;
 }
 
 int main()
 {
-	setlocale(0, "rus");
+	setlocale(LC_ALL, "ru-RU");
 
 	HANDLE hMutex;
 	hMutex = CreateMutex(NULL, FALSE, L"printer_mutex");
 	if (hMutex == NULL) {
 		return GetLastError();
 	}
-	int timeLife = 0;
-	while (timeLife <= 600) {
-		std::cout << "Ждет..." << std::endl;
+
+	int idle_time = 0;
+	while (idle_time <= MAX_IDLE_TIME_SECONDS) {
+		cout << "Ждет..." << endl;
 
 		if (WaitForSingleObject(hMutex, 0) == WAIT_TIMEOUT) {
-			timeLife = 0;
+			idle_time = 0;
 			system("cls");
 
 			HANDLE hThread;
@@ -44,25 +59,25 @@ int main()
 			if (hThread == NULL)
 				return GetLastError();
 
-			if (WaitForSingleObject(hThread, 10000) == WAIT_OBJECT_0) {
+			if (WaitForSingleObject(hThread, PRINTER_WAIT_TIME_MILLISECONDS) == WAIT_OBJECT_0) {
 				system("cls");
-				std::cout << "Готово" << std::endl;
+				cout << "Готово" << endl;
 			}
 			else {
 				system("cls");
-				std::cout << "Ошибка печати" << std::endl;
+				cout << "Ошибка печати" << endl;
 			}
 			CloseHandle(hThread);
 
 		}
 		else {
-			timeLife++;
+			idle_time++;
 		}
 		ReleaseMutex(hMutex);
 		Sleep(1000);
 		system("cls");
 	}
 	CloseHandle(hMutex);
-	std::cout << "Принтер отключился" << std::endl;
+	cout << "Принтер отключился" << endl;
 	_getch();
 }

@@ -9,7 +9,7 @@ using namespace std;
 
 int main()
 {
-	setlocale(0, "rus");
+	setlocale(LC_ALL, "ru-RU");
 	while (true) {
 		system("cls");
 
@@ -25,30 +25,27 @@ int main()
 			cout << "Нажмите чтобы начать печать либо поменять приоритет (0, 1, 2): " << endl;
 
 			switch (_getch()) {
-				case '0': {
+				case '0':
 					SetPriorityClass(GetCurrentProcess(), IDLE_PRIORITY_CLASS);
 					cout << "Задан фоновый приоритет" << endl;
-				}
-				break;
-				case '1': {
+					break;
+				case '1':
 					SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
 					cout << "Задан нормальный приоритет" << endl;
-				}
-				break;
-				case '2': {
+					break;
+				case '2':
 					SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
 					cout << "Задан высокий приоритет" << endl;
-				}
-				break;
-				default: {
-
-					if (WaitForSingleObject(hMutex, 0) == WAIT_TIMEOUT) {
+					break;
+				default:
+					int wait_result = WaitForSingleObject(hMutex, 0);
+					if (wait_result == WAIT_TIMEOUT) {
 						system("cls");
 						cout << "Мьютекс занят" << endl;
 					}
 					else {
 						system("cls");
-						cout << "Задание отправлено на печать" << endl;
+						cout << "Отправлен запрос на печать" << endl;
 						Sleep(1000);
 						ReleaseMutex(hMutex);
 						Sleep(1000);
@@ -58,7 +55,7 @@ int main()
 						cout << "Печать завершена" << endl;
 						ReleaseMutex(hMutex);
 					}
-				}
+					_getch();
 			}
 			CloseHandle(hMutex);
 			Sleep(1000);
